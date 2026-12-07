@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @version 1.4.0 */
+/** @var Template $block */
+/** @var SecureHtmlRenderer $secureRenderer */
+
+$script = <<<'JS'
+document.addEventListener('alpine:init', () => {
+    const allowedAttributesByTag = {
+        STRONG: [],
+        EM: [],
+        BR: [],
+        SPAN: ['class'],
+        P: [],
+        A: ['href', 'title'],
+    }
+
+    const allowedProtocols = ['http:', 'https:', 'mailto:', 'tel:']
+
+    const isSafeUrl = url => {
+        try {
+            return allowedProtocols.includes(new URL(url, window.location.href).protocol)
+        } catch (e) {
+            return false
+        }
+    }
+
+    const sanitize = html => {
+        const template = document.createElement('template')
+        template.innerHTML = html || ''
+
+        template.content.querySelectorAll('*').forEach(node => {
+            if (!Object.prototype.hasOwnProperty.call(allowedAttributesByTag, node.tagName)) {
+                node.replaceWith(...node.childNodes)
+                return
+            }
+
+            const allowedAttributes = allowedAttributesByTag[node.tagName]
+            ;[...node.attributes].forEach(attr => {
+                if (!allowedAttributes.includes(attr.name)) {
+                    node.removeAttribute(attr.name)
+                    return
+                }
+
+                if (attr.name === 'href' && !isSafeUrl(attr.value)) {
+                    node.removeAttribute(attr.name)
+                }
+            })
+
+            if (node.tagName === 'A') {
+                node.setAttribute('rel', 'noopener noreferrer nofollow')
+            }
+        })
+
+        return template.content
+    }
+
+    Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
+        const evaluate = evaluateLater(expression)
+
+        effect(() => {
+            evaluate(html => {
+                const content = sanitize(html)
+                Alpine.mutateDom(() => el.replaceChildren(content))
+            })
+        })
+    })
+})
+JS;
+?>
+<?= $secureRenderer->renderTag('script', [], $script, false) ?>

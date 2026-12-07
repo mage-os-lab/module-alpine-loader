@@ -34,7 +34,11 @@
                 </block>
 
                 <container name="alpine-js.store"/>
-                <container name="alpine-js.directive"/>
+                <container name="alpine-js.directive">
+                    <block
+                        name="alpine-js.directive.safehtml"
+                        template="MageOS_AlpineLoader::script/directive/safehtml-directive.phtml"/>
+                </container>
                 <container name="alpine-js.component"/>
             </container>
         </referenceContainer>
